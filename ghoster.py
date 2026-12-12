@@ -8,6 +8,7 @@ RESET = "\033[0m"
 PRETO = "\033[30m"
 VERMELHO = "\033[31m"
 VERDE_B = "\033[32m"
+VERDE_RGB = "\033[38;2;0;255;0m"
 AMARELO = "\033[33m"
 AZUL = "\033[34m"
 ROXO = "\033[35m"
@@ -60,7 +61,7 @@ comando_kahoot_debian = (
 
 
 def banner():
-    print(VERDE_B + fr"""
+    print(VERDE_RGB + fr"""
    ________               __                ______            __
   / ____/ /_  ____  _____/ /____  _____    /_  __/___  ____  / /
  / / __/ __ \/ __ \/ ___/ __/ _ \/ ___/_____/ / / __ \/ __ \/ /
