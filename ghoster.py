@@ -7,7 +7,7 @@ RESET = "\033[0m"
 
 PRETO = "\033[30m"
 VERMELHO = "\033[31m"
-VERDE_B = "\033[32m"
+VERDE_RGB = "\033[32m"
 VERDE_RGB = "\033[38;2;0;255;0m"
 AMARELO = "\033[33m"
 AZUL = "\033[34m"
@@ -17,7 +17,7 @@ BRANCO = "\033[37m"
 
 PRETO_B = "\033[90m"
 VERMELHO_B = "\033[91m"
-VERDE_B_B = "\033[92m"
+VERDE_RGB_B = "\033[92m"
 AMARELO_B = "\033[93m"
 AZUL_B = "\033[94m"
 ROXO_B = "\033[95m"
@@ -95,21 +95,21 @@ sistema = get_system()
 
 
 def menu_termux():
-    escrever(f"[ 1 ] {VERDE_B}FERRAMENTAS PARA KAHOOT{RESET}\n")
-    escrever(f"[ 2 ] {VERDE_B}FERRAMENTAS DDOS{RESET}\n")
+    escrever(f"[ 1 ] {VERDE_RGB}FERRAMENTAS PARA KAHOOT{RESET}\n")
+    escrever(f"[ 2 ] {VERDE_RGB}FERRAMENTAS DDOS{RESET}\n")
 
-    escolha = input(f"\n[ + ] {VERDE_B}Escolha uma opção{RESET} : ")
+    escolha = input(f"\n[ + ] {VERDE_RGB}Escolha uma opção{RESET} : ")
 
     if escolha == "1":
         clear()
         banner()
-        escrever(f"[ 1 ] {VERDE_B}Kitty Tools{RESET}\n", 0.01)
-        escrever(f"[ 2 ] {VERDE_B}Buscar Quizid{RESET}\n", 0.01)
-        escrever(f"[ 3 ] {VERDE_B}Pegar Respostas{RESET}\n", 0.01)
-        escrever(f"[ 4 ] {VERDE_B}Adiconar Bots{RESET}\n", 0.01)
-        escrever(f"[ 5 ] {VERDE_B}BotSpammer{RESET}\n", 0.01)
+        escrever(f"[ 1 ] {VERDE_RGB}Kitty Tools{RESET}\n", 0.01)
+        escrever(f"[ 2 ] {VERDE_RGB}Buscar Quizid{RESET}\n", 0.01)
+        escrever(f"[ 3 ] {VERDE_RGB}Pegar Respostas{RESET}\n", 0.01)
+        escrever(f"[ 4 ] {VERDE_RGB}Adiconar Bots{RESET}\n", 0.01)
+        escrever(f"[ 5 ] {VERDE_RGB}BotSpammer{RESET}\n", 0.01)
 
-        escolha_kahoot = input(f"\n[ + ]{VERDE_B} Escolha uma opção{RESET} : ")
+        escolha_kahoot = input(f"\n[ + ]{VERDE_RGB} Escolha uma opção{RESET} : ")
 
         if escolha_kahoot == "1" and sistema == "termux":
             escrever("[ + ] Instalando Kitty-Tools Para Termux\n")
@@ -149,10 +149,10 @@ def menu_termux():
     elif escolha == "2":
         clear()
         banner()
-        escrever(f"[ 1 ] {VERDE_B}DDoS Ripper{RESET}\n")
-        escrever(f"[ 2 ] {VERDE_B}Gamkers-DDos{RESET}\n")
+        escrever(f"[ 1 ] {VERDE_RGB}DDoS Ripper{RESET}\n")
+        escrever(f"[ 2 ] {VERDE_RGB}Gamkers-DDos{RESET}\n")
 
-        escolha_ddos = input(f"\n[ + ]{VERDE_B} Escolha uma opção{RESET} : ")
+        escolha_ddos = input(f"\n[ + ]{VERDE_RGB} Escolha uma opção{RESET} : ")
 
         if escolha_ddos == "1":
             escrever("[ + ] Instalando DDos ripper\n")
@@ -173,22 +173,22 @@ def menu_termux():
 
 
 def menu_debian():
-    escrever(f"[ 1 ] {VERDE_B}FERRAMENTAS PARA KAHOOT{RESET}\n")
-    escrever(f"[ 2 ] {VERDE_B}FERRAMENTAS DDOS{RESET}\n")
-    escrever(f"[ 3 ] {VERDE_B}Vs Code{RESET}\n")
+    escrever(f"[ 1 ] {VERDE_RGB}FERRAMENTAS PARA KAHOOT{RESET}\n")
+    escrever(f"[ 2 ] {VERDE_RGB}FERRAMENTAS DDOS{RESET}\n")
+    escrever(f"[ 3 ] {VERDE_RGB}Vs Code{RESET}\n")
 
-    escolha = input(f"\n[ + ] {VERDE_B}Escolha uma opção{RESET} : ")
+    escolha = input(f"\n[ + ] {VERDE_RGB}Escolha uma opção{RESET} : ")
 
     if escolha == "1":
         clear()
         banner()
-        escrever(f"[ 1 ] {VERDE_B}Kitty Tools{RESET}\n", 0.01)
-        escrever(f"[ 2 ] {VERDE_B}Buscar Quizid{RESET}\n", 0.01)
-        escrever(f"[ 3 ] {VERDE_B}Pegar Respostas{RESET}\n", 0.01)
-        escrever(f"[ 4 ] {VERDE_B}Adiconar Bots{RESET}\n", 0.01)
-        escrever(f"[ 5 ] {VERDE_B}BotSpammer{RESET}\n", 0.01)
+        escrever(f"[ 1 ] {VERDE_RGB}Kitty Tools{RESET}\n", 0.01)
+        escrever(f"[ 2 ] {VERDE_RGB}Buscar Quizid{RESET}\n", 0.01)
+        escrever(f"[ 3 ] {VERDE_RGB}Pegar Respostas{RESET}\n", 0.01)
+        escrever(f"[ 4 ] {VERDE_RGB}Adiconar Bots{RESET}\n", 0.01)
+        escrever(f"[ 5 ] {VERDE_RGB}BotSpammer{RESET}\n", 0.01)
 
-        escolha_kahoot = input(f"\n[ + ]{VERDE_B} Escolha uma opção{RESET} : ")
+        escolha_kahoot = input(f"\n[ + ]{VERDE_RGB} Escolha uma opção{RESET} : ")
 
         if escolha_kahoot == "1" and sistema == "termux":
             escrever("[ + ] Instalando Kitty-Tools Para Termux\n")
@@ -228,10 +228,10 @@ def menu_debian():
     elif escolha == "2":
         clear()
         banner()
-        escrever(f"[ 1 ] {VERDE_B}DDoS Ripper{RESET}\n")
-        escrever(f"[ 2 ] {VERDE_B}Gamkers-DDos{RESET}\n")
+        escrever(f"[ 1 ] {VERDE_RGB}DDoS Ripper{RESET}\n")
+        escrever(f"[ 2 ] {VERDE_RGB}Gamkers-DDos{RESET}\n")
 
-        escolha_ddos = input(f"\n[ + ]{VERDE_B} Escolha uma opção{RESET} : ")
+        escolha_ddos = input(f"\n[ + ]{VERDE_RGB} Escolha uma opção{RESET} : ")
 
         if escolha_ddos == "1":
             escrever("[ + ] Instalando DDos ripper\n")
