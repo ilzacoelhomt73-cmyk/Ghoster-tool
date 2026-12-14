@@ -24,6 +24,33 @@ reset = "\033[0m"
 URL = "https://create.kahoot.it/rest/kahoots/"
 
 
+def ExportarRespostas(titulo, perguntas):
+    nome_arquivo = re.sub(r'[\\/:*?"<>|]', "", titulo) + ".txt"
+
+    with open(nome_arquivo, "w", encoding="utf-8") as arquivo:
+        arquivo.write(f"Quiz: {titulo}\n\n")
+
+        for numero, pergunta in enumerate(perguntas, 1):
+            tipo = pergunta.get("type", "desconhecido")
+            texto = re.sub(r"<[^>]*>", "", pergunta.get("question", "Sem pergunta"))
+
+            arquivo.write(f"[{numero}] {texto}\n")
+            arquivo.write(f"Tipo: {tipo}\n")
+
+            for alternativa in pergunta.get("choices", []):
+                resposta = re.sub(r"<[^>]*>", "", alternativa.get("answer", ""))
+                correta = alternativa.get("correct", False)
+
+                if correta:
+                    arquivo.write(f"[ + ] {resposta}\n")
+                else:
+                    arquivo.write(f"[ - ] {resposta}\n")
+
+            arquivo.write("\n")
+
+    print(f"{verde_forte}Arquivo exportado: {nome_arquivo}{reset}")
+
+
 def PegarRespostas(quizid):
     url = f"https://play.kahoot.it/rest/kahoots/{quizid}"
 
@@ -61,6 +88,14 @@ def PegarRespostas(quizid):
                         print(f"{chave}: {valor}")
 
             print()
+
+        exportar = input("Deseja exportar as respostas? (s/n): ").lower()
+
+        if exportar == "s":
+            ExportarRespostas(
+                dados.get("title", "Sem título"),
+                dados.get("questions", [])
+            )
 
     except requests.RequestException as erro:
         print(f"Erro na requisição: {erro}")
