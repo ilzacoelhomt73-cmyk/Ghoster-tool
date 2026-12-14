@@ -120,7 +120,7 @@ def menu_termux():
             subprocess.run(comando_kahoot_debian, shell=True)
 
         elif escolha_kahoot == "2":
-            subprocess.run([sys.executable, "scripts/buscar_uuid.py"])
+            subprocess.run([sys.executable, "scripts/hack_respostas.py"])
 
         elif escolha_kahoot == "3":
             escrever("[ + ] Abrindo site de respostas\n")
@@ -199,7 +199,7 @@ def menu_debian():
             subprocess.run(comando_kahoot_debian, shell=True)
 
         elif escolha_kahoot == "2":
-            subprocess.run([sys.executable, "scripts/buscar_uuid.py"])
+            subprocess.run([sys.executable, "scripts/hack_respostas.py"])
 
         elif escolha_kahoot == "3":
             escrever("[ + ] Abrindo site de respostas\n")
