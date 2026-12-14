@@ -104,8 +104,8 @@ def menu_termux():
         clear()
         banner()
         escrever(f"[ 1 ] {VERDE_RGB}Kitty Tools{RESET}\n", 0.01)
-        escrever(f"[ 2 ] {VERDE_RGB}Buscar Quizid{RESET}\n", 0.01)
-        escrever(f"[ 3 ] {VERDE_RGB}Pegar Respostas{RESET}\n", 0.01)
+        escrever(f"[ 2 ] {VERDE_RGB}Respostas Automaticas{RESET}\n", 0.01)
+        escrever(f"[ 3 ] {VERDE_RGB}Pegar Respostas (site){RESET}\n", 0.01)
         escrever(f"[ 4 ] {VERDE_RGB}Adiconar Bots{RESET}\n", 0.01)
         escrever(f"[ 5 ] {VERDE_RGB}BotSpammer{RESET}\n", 0.01)
 
@@ -183,8 +183,8 @@ def menu_debian():
         clear()
         banner()
         escrever(f"[ 1 ] {VERDE_RGB}Kitty Tools{RESET}\n", 0.01)
-        escrever(f"[ 2 ] {VERDE_RGB}Buscar Quizid{RESET}\n", 0.01)
-        escrever(f"[ 3 ] {VERDE_RGB}Pegar Respostas{RESET}\n", 0.01)
+        escrever(f"[ 2 ] {VERDE_RGB}Respostas Automaticas{RESET}\n", 0.01)
+        escrever(f"[ 3 ] {VERDE_RGB}Pegar Respostas (site){RESET}\n", 0.01)
         escrever(f"[ 4 ] {VERDE_RGB}Adiconar Bots{RESET}\n", 0.01)
         escrever(f"[ 5 ] {VERDE_RGB}BotSpammer{RESET}\n", 0.01)
 
