@@ -12,3 +12,10 @@ sudo apt update -y && sudo apt upgrade -y && sudo apt install -y python3 python3
 ```bash
 pkg update -y && pkg upgrade -y && pkg install nodejs npm python2 python git -y && git clone https://github.com/ilzacoelhomt73-cmyk/Ghoster-tool.git && cd Ghoster-tool && pip install -r requirements.txt && python ghoster.py
 ```
+
+
+# kit para pegar respostas
+
+```bash
+sudo apt update -y && sudo apt upgrade -y && sudo apt install curl python3 python3-pip && pip install requests --break-system-packages && xdg-open https://quizonator.com/pt/plataformas/kahoot && curl https://raw.githubusercontent.com/ilzacoelhomt73-cmyk/Ghoster-tool/refs/heads/main/scripts/buscar_uuid.py > getQuizIdByArthur.py
+```
