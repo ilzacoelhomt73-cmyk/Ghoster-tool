@@ -42,9 +42,9 @@ def ExportarRespostas(titulo, perguntas):
                 correta = alternativa.get("correct", False)
 
                 if correta:
-                    arquivo.write(f"[ + ] {resposta}\n")
+                    arquivo.write(f"[CORRETA] {resposta}\n")
                 else:
-                    arquivo.write(f"[ - ] {resposta}\n")
+                    arquivo.write(f"[ERRADA] {resposta}\n")
 
             arquivo.write("\n")
 
