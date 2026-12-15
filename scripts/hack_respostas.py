@@ -106,6 +106,7 @@ def PegarRespostas(quizid):
     except ValueError:
         print("A resposta recebida não é um JSON válido.")
 
+
 def mostrar_capa(url):
     if not url:
         return
@@ -120,23 +121,36 @@ def mostrar_capa(url):
         )
         resposta.raise_for_status()
 
+        tipo = resposta.headers.get("Content-Type", "").lower()
+
+        if "gif" in tipo:
+            print(f"{amarelo}GIF ignorado.{reset}")
+            return
+
         with tempfile.NamedTemporaryFile(suffix=".img", delete=False) as arquivo:
             arquivo.write(resposta.content)
             caminho = arquivo.name
 
-        subprocess.run(
-            ["chafa", "--format", "symbols", "-s", "30x12", caminho],
-            stdout=None,
-            stderr=subprocess.DEVNULL
-        )
+        try:
+            subprocess.run(
+                ["chafa", "--format", "symbols", "-s", "30x12", caminho],
+                stdout=None,
+                stderr=subprocess.DEVNULL,
+                check=False,
+                timeout=3
+            )
+        except subprocess.TimeoutExpired:
+            print(f"{amarelo}Imagem demorou demais. Pulando...{reset}")
 
-    except Exception:
-        print(f"{vermelho}Não foi possível carregar a capa.{reset}")
+    except requests.RequestException:
+        print(f"{vermelho}Erro ao baixar imagem.{reset}")
+
+    except FileNotFoundError:
+        print(f"{vermelho}Chafa não encontrado.{reset}")
 
     finally:
         if caminho and os.path.exists(caminho):
-            os.unlink(caminho)
-
+            os.unlink(caminho)	
 
 def buscar_quizzes(termo, limite=20):
     parametros = {
