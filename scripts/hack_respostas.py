@@ -107,51 +107,6 @@ def PegarRespostas(quizid):
         print("A resposta recebida não é um JSON válido.")
 
 
-def mostrar_capa(url):
-    if not url:
-        return
-
-    caminho = None
-
-    try:
-        resposta = requests.get(
-            url,
-            timeout=5,
-            headers={"User-Agent": "Mozilla/5.0"}
-        )
-        resposta.raise_for_status()
-
-        tipo = resposta.headers.get("Content-Type", "").lower()
-
-        if "gif" in tipo:
-            print(f"{amarelo}GIF ignorado.{reset}")
-            return
-
-        with tempfile.NamedTemporaryFile(suffix=".img", delete=False) as arquivo:
-            arquivo.write(resposta.content)
-            caminho = arquivo.name
-
-        try:
-            subprocess.run(
-                ["chafa", "--format", "symbols", "-s", "30x12", caminho],
-                stdout=None,
-                stderr=subprocess.DEVNULL,
-                check=False,
-                timeout=3
-            )
-        except subprocess.TimeoutExpired:
-            print(f"{amarelo}Imagem demorou demais. Pulando...{reset}")
-
-    except requests.RequestException:
-        print(f"{vermelho}Erro ao baixar imagem.{reset}")
-
-    except FileNotFoundError:
-        print(f"{vermelho}Chafa não encontrado.{reset}")
-
-    finally:
-        if caminho and os.path.exists(caminho):
-            os.unlink(caminho)	
-
 def buscar_quizzes(termo, limite=20):
     parametros = {
         "query": termo,
@@ -185,13 +140,10 @@ def buscar_quizzes(termo, limite=20):
 
             titulo = card.get("title", "sem titulo")
             quizid = card.get("uuid", "sem uuid")
-            capa = card.get("cover")
-
+            criador = card.get("creator_username", "desconhecido")
             print(f"\n{numero}. {titulo}")
-
-            mostrar_capa(capa)
-
             print(f"quizId: {verde_forte}{quizid}{reset}")
+            print(f"criador: {amarelo_forte}{criador}{reset}")
             print("-" * 40)
 
     except requests.exceptions.RequestException as erro:
