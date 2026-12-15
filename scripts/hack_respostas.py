@@ -149,6 +149,7 @@ def buscar_quizzes(termo, limite=20):
 
             for i, pergunta in enumerate(amostras[:3], 1):
                 texto = pergunta.get("title") or pergunta.get("question") or "Sem enunciado"
+                texto = re.sub(r"<[^>]+>", "", texto)
                 print(f"{magenta_forte}    {i}. {texto}{reset}")
 
             print("-" * 40)
