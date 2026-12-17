@@ -165,7 +165,7 @@ def PegarRespostas(quizid):
                     if chave not in ("question", "type"):
                         print(f"{chave}: {valor}")
 
-            print()
+            input(f"\n{amarelo_forte}Pressione ENTER para próxima questão...{reset}")
 
         exportar = input("Deseja exportar as respostas? (s/n): ").lower()
 
