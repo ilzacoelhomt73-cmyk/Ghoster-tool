@@ -31,6 +31,7 @@ URL = "https://create.kahoot.it/rest/kahoots/"
 
 parser = argparse.ArgumentParser()
 parser.add_argument("-u","--uuid")
+parser.add_argument("-n", action="store_true")
 args = parser.parse_args()
 
 def buscar_uuid(prefixo, limite=100):
@@ -164,9 +165,12 @@ def PegarRespostas(quizid):
                 for chave, valor in pergunta.items():
                     if chave not in ("question", "type"):
                         print(f"{chave}: {valor}")
+            if not args.n:
+                input(f"\n{amarelo_forte}Pressione ENTER para próxima questão...{reset}")
 
-            input(f"\n{amarelo_forte}Pressione ENTER para próxima questão...{reset}")
 
+            print()
+            
         exportar = input("Deseja exportar as respostas? (s/n): ").lower()
 
         if exportar == "s":
