@@ -232,6 +232,10 @@ def buscar_quizzes(termo, limite=20):
 
             print("-" * 40)
 
+            if not args.n:
+                input(f"\n{amarelo_forte}Pressione ENTER para ir pro proximo quiz...{reset}")
+
+    
     except requests.exceptions.RequestException as erro:
         print(f"{vermelho_forte}ERRO NA REQUISIÇÃO: {erro}{reset}")
     except ValueError:
