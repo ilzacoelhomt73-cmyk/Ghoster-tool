@@ -184,8 +184,8 @@ def PegarRespostas(quizid):
                     if correta:
                         if indice < len(cores):
                             print(
-                                f"{verde_forte}[ + ] {resposta} "
-                                f"{reset}{cores[indice]}●{reset}"
+                                f"{verde_forte}[ + ] {resposta}"
+                                f"{reset}"
                             )
                         else:
                             print(f"[ + ] {resposta}")
@@ -220,7 +220,7 @@ def PegarRespostas(quizid):
         print("A resposta recebida não é um JSON válido.")
 
 
-def buscar_quizzes(termo, limite=20):
+def buscar_quizzes(termo, limite=30):
     params = {
         "query": termo,
         "cursor": 0,
