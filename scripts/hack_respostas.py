@@ -183,7 +183,10 @@ def PegarRespostas(quizid):
 
                     if correta:
                         if indice < len(cores):
-                            print(f"{verde_forte}[ + ] {resposta} {reset}{cores[indice]}●{reset}")
+                            print(
+                                f"{verde_forte}[ + ] {resposta} "
+                                f"{reset}{cores[indice]}●{reset}"
+                            )
                         else:
                             print(f"[ + ] {resposta}")
                     else:
@@ -244,6 +247,23 @@ def buscar_quizzes(termo, limite=20):
 
         print(f"{amarelo_forte}{len(quizzes)} resultados encontrados{reset}")
 
+        if args.n:
+            os.system("clear")
+            banner.banner()
+
+            for i, quiz in enumerate(quizzes, 1):
+                card = quiz.get("card", quiz)
+
+                titulo = card.get("title", "sem titulo")
+                quizid = card.get("uuid", "sem uuid")
+                criador = card.get("creator_username", "desconhecido")
+
+                print(f"\n{i}. {titulo}")
+                print(f"quizId: {verde_forte}{quizid}{reset}")
+                print(f"criador: {amarelo_forte}{criador}{reset}")
+
+            return quizzes
+
         indice = 0
 
         while indice < len(quizzes):
@@ -270,16 +290,15 @@ def buscar_quizzes(termo, limite=20):
 
             print("-" * 40)
 
-            if not args.n:
-                escolha = esperar_tecla()
+            escolha = esperar_tecla()
 
-                if escolha == "selecionar":
-                    PegarRespostas(quizid)
-                    return quizzes
+            if escolha == "selecionar":
+                PegarRespostas(quizid)
+                return quizzes
 
-                elif escolha == "anterior":
-                    indice = max(0, indice - 1)
-                    continue
+            elif escolha == "anterior":
+                indice = max(0, indice - 1)
+                continue
 
             indice += 1
 
@@ -322,7 +341,7 @@ def main():
 
         if args.n:
             try:
-                numero = int(input("Qual o número do seu quiz: "))
+                numero = int(input("\nQual o número do seu quiz: "))
 
                 if 1 <= numero <= len(quizzes):
                     card = quizzes[numero - 1].get(
