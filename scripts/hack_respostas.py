@@ -34,6 +34,7 @@ parser.add_argument("-u", "--uuid")
 parser.add_argument("-n", action="store_true")
 args = parser.parse_args()
 
+
 def esperar_tecla():
     print(
         f"\n{amarelo_forte}[ENTER] Próximo quiz | [S] Selecionar | [⌫] Anterior{reset}",
@@ -50,6 +51,7 @@ def esperar_tecla():
         return "anterior"
 
     return "proximo"
+
 
 def buscar_uuid(prefixo, limite=100):
     params = {
@@ -170,15 +172,23 @@ def PegarRespostas(quizid):
             escolhas = pergunta.get("choices", [])
 
             if escolhas:
-                for alternativa in escolhas:
+                cores = [vermelho, azul, amarelo, verde]
+
+                for indice, alternativa in enumerate(escolhas):
                     resposta = re.sub(
-                        r"<[^>]*>", "", alternativa.get("answer", ""))
+                        r"<[^>]*>", "", alternativa.get("answer", "")
+                    )
+
                     correta = alternativa.get("correct", False)
 
                     if correta:
-                        print(f"{verde_forte}[ + ] {resposta}{reset}")
+                        if indice < len(cores):
+                            print(f"{verde_forte}[ + ] {resposta} {reset}{cores[indice]}●{reset}")
+                        else:
+                            print(f"[ + ] {resposta}")
                     else:
                         print(f"{vermelho}[ - ] {resposta}{reset}")
+
             else:
                 print(f"{branco_forte}Dados disponíveis: {reset}")
 
@@ -188,7 +198,8 @@ def PegarRespostas(quizid):
 
             if not args.n:
                 input(
-                    f"\n{amarelo_forte}Pressione ENTER para próxima questão...{reset}")
+                    f"\n{amarelo_forte}Pressione ENTER para próxima questão...{reset}"
+                )
 
             print()
 
@@ -236,6 +247,9 @@ def buscar_quizzes(termo, limite=20):
         indice = 0
 
         while indice < len(quizzes):
+            os.system("clear")
+            banner.banner()
+
             quiz = quizzes[indice]
             card = quiz.get("card", quiz)
 
@@ -323,4 +337,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-	
