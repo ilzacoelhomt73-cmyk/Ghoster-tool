@@ -5,6 +5,7 @@ import json
 import tempfile
 import os
 import argparse
+import readchar
 
 preto = "\033[30m"
 vermelho = "\033[31m"
@@ -34,6 +35,15 @@ parser.add_argument("-u","--uuid")
 parser.add_argument("-n", action="store_true")
 args = parser.parse_args()
 
+def esperar_tecla():
+    print(f"\n{amarelo_forte}[ENTER] Próximo quiz | [S] Selecionar{reset}", end="")
+
+    tecla = readchar.readkey()
+
+    if tecla.lower() == "s":
+        return True
+
+    return False
 def buscar_uuid(prefixo, limite=100):
     params = {
         "limit": limite,
@@ -233,9 +243,9 @@ def buscar_quizzes(termo, limite=20):
             print("-" * 40)
 
             if not args.n:
-                input(f"\n{amarelo_forte}Pressione ENTER para ir pro proximo quiz...{reset}")
-
-    
+                if esperar_tecla():
+                    PegarRespostas(quizid)
+                    return quizzes      
     except requests.exceptions.RequestException as erro:
         print(f"{vermelho_forte}ERRO NA REQUISIÇÃO: {erro}{reset}")
     except ValueError:
@@ -279,7 +289,8 @@ def main():
             continue
 
         try:
-            numero = int(input("Qual o número do seu quiz: "))
+            if not args.n:
+                numero = int(input("Qual o número do seu quiz: "))
 
             if 1 <= numero <= len(quizzes):
                 card = quizzes[numero - 1].get("card", quizzes[numero - 1])
