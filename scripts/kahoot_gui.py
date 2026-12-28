@@ -2,6 +2,7 @@ import html
 import queue
 import re
 import threading
+import traceback
 from pathlib import Path
 
 import customtkinter as ctk
@@ -76,6 +77,16 @@ class App(ctk.CTk):
         self.after(100, self.verificar_fila)
         self.busca.focus()
 
+    def report_callback_exception(self, tipo, valor, tb):
+        # mostra só o primeiro erro, com o motivo e a linha
+        if getattr(self, "erro_mostrado", False):
+            return
+        self.erro_mostrado = True
+        print(f"ERRO: {tipo.__name__}: {str(valor)[:500]}", flush=True)
+        for quadro in traceback.extract_tb(tb)[-8:]:
+            print(f"  {quadro.filename}, linha {quadro.lineno}, em {quadro.name}",
+                  flush=True)
+
     # ---------- componentes ----------
     def fonte(self, tamanho, peso="normal"):
         return ctk.CTkFont(size=tamanho, weight=peso)
@@ -97,10 +108,8 @@ class App(ctk.CTk):
 
     def texto(self, pai, conteudo, tamanho=14, cor=TEXTO, peso="normal"):
         rotulo = ctk.CTkLabel(pai, text=conteudo, text_color=cor, anchor="w",
-                              justify="left", font=self.fonte(tamanho, peso))
+                              justify="left", wraplength=430, font=self.fonte(tamanho, peso))
         rotulo.pack(fill="x", padx=16, pady=3)
-        rotulo.bind("<Configure>", lambda e: rotulo.configure(
-            wraplength=max(200, int(e.width / rotulo._get_widget_scaling()) - 10)))
         return rotulo
 
     def cartao(self):
