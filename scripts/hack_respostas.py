@@ -7,6 +7,7 @@ import argparse
 import readchar
 import banner
 
+
 preto = "\033[30m"
 vermelho = "\033[31m"
 verde = "\033[32m"
@@ -124,7 +125,7 @@ def buscar_por_uuid(quizzes, prefixo):
     for quiz in quizzes:
         card = quiz.get("card", quiz)
         uuid = str(card.get("uuid") or "")
-
+    
         if uuid.lower().startswith(prefixo.lower()):
             encontrados.append(card)
 
