@@ -226,6 +226,12 @@ class App(ctk.CTk):
             escolhas = pergunta.get("choices", [])
             for i, alt in enumerate(escolhas):
                 cor, simbolo = ALTERNATIVAS[i % 4]
+                # verdadeiro/falso: a cor depende do texto, não da posição
+                resposta = limpar(alt.get("answer")).lower()
+                if len(escolhas) == 2 and resposta in ("falso", "false"):
+                    cor, simbolo = ALTERNATIVAS[0]  # vermelho
+                elif len(escolhas) == 2 and resposta in ("verdadeiro", "true"):
+                    cor, simbolo = ALTERNATIVAS[1]  # azul
                 certa = alt.get("correct", False)
                 linha = ctk.CTkFrame(quadro, corner_radius=8,
                                      fg_color=CERTA if certa else FUNDO)
