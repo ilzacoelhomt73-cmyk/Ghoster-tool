@@ -178,7 +178,9 @@ def PegarRespostas(quizid):
             escolhas = pergunta.get("choices", [])
 
             if escolhas:
-                cores = [vermelho, azul, amarelo, verde]
+                # cores na mesma ordem das alternativas do Kahoot:
+                # 1ª vermelho, 2ª azul, 3ª amarelo, 4ª verde
+                cores = [vermelho_forte, azul_forte, amarelo_forte, verde_forte]
 
                 for indice, alternativa in enumerate(escolhas):
                     resposta = re.sub(
@@ -187,20 +189,23 @@ def PegarRespostas(quizid):
 
                     correta = alternativa.get("correct", False)
 
+                    # verdadeiro/falso: o Kahoot embaralha a ordem dessas duas
+                    # alternativas, então a cor é definida pelo texto, não pela
+                    # posição ("Falso" é sempre vermelho, "Verdadeiro" sempre azul)
+                    texto_resposta = resposta.strip().lower()
 
-#                    print()
-
-
-                    if correta:
-                        if indice < len(cores):
-                            print(
-                                f"{verde_forte}[ + ] {resposta}"
-                                f"{reset}"
-                            )
-                        else:
-                            print(f"[ + ] {resposta}")
+                    if len(escolhas) == 2 and texto_resposta in ("falso", "false"):
+                        cor = cores[0]
+                    elif len(escolhas) == 2 and texto_resposta in ("verdadeiro", "true"):
+                        cor = cores[1]
+                    elif indice < len(cores):
+                        cor = cores[indice]
                     else:
-                        print(f"{vermelho}[ - ] {resposta}{reset}")
+                        cor = branco_forte
+
+                    marca = "+" if correta else "-"
+                    rotulo = f"  {verde_forte}✓ Correta{reset}" if correta else ""
+                    print(f"{cor}[ {marca} ] {resposta}{reset}{rotulo}")
 
             else:
                 print(f"{branco_forte}Dados disponíveis: {reset}")
