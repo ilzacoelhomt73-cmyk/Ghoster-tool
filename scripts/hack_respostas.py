@@ -159,17 +159,22 @@ def PegarRespostas(quizid):
         response.raise_for_status()
 
         dados = response.json()
+        
+        os.system("clear")
+        banner.banner()
+        print()
+        print(f"\nQuiz: {magenta_forte}{dados.get('title', 'Sem título')}{reset}")
 
-        print(f"\nQuiz: {dados.get('title', 'Sem título')}\n")
+        print()
 
         for numero, pergunta in enumerate(dados.get("questions", []), 1):
             tipo = pergunta.get("type", "desconhecido")
             texto = re.sub(
                 r"<[^>]*>", "", pergunta.get("question", "Sem pergunta"))
 
-            print(f"{ciano_forte}[{numero}] {texto}{reset}")
-            print(f"{amarelo_forte}Tipo: {tipo}{reset}")
 
+            print(f"\n{ciano_forte}[{numero}] {texto}{reset}")
+            print(f"\n{amarelo_forte}Tipo: {tipo}{reset}\n")
             escolhas = pergunta.get("choices", [])
 
             if escolhas:
@@ -181,6 +186,10 @@ def PegarRespostas(quizid):
                     )
 
                     correta = alternativa.get("correct", False)
+
+
+#                    print()
+
 
                     if correta:
                         if indice < len(cores):
@@ -295,6 +304,7 @@ def buscar_quizzes(termo, limite=30):
 
             if escolha == "selecionar":
                 PegarRespostas(quizid)
+                os.system("clear")
                 return quizzes
 
             elif escolha == "anterior":
