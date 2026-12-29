@@ -1,3 +1,4 @@
+const {he} = require("@faker-js/faker");
 const readline = require("readline");
 const Kahoot = require("kahoot.js-latest");
 const { fakerPT_BR: faker } = require("@faker-js/faker");
@@ -27,19 +28,10 @@ const MAGENTA_B   = '\x1b[95m';
 const CIANO_B     = '\x1b[96m';
 const BRANCO_B    = '\x1b[97m';
 
+
+
 const client = new Kahoot();
 
-console.log(`${VERMELHO_B}
-██████╗  ██████╗ ████████╗███████╗██████╗  █████╗ ███╗   ███╗███╗   ███╗███████╗██████╗ 
-██╔══██╗██╔═══██╗╚══██╔══╝██╔════╝██╔══██╗██╔══██╗████╗ ████║████╗ ████║██╔════╝██╔══██╗
-██████╔╝██║   ██║   ██║   ███████╗██████╔╝███████║██╔████╔██║██╔████╔██║█████╗  ██████╔╝
-██╔══██╗██║   ██║   ██║   ╚════██║██╔═══╝ ██╔══██║██║╚██╔╝██║██║╚██╔╝██║██╔══╝  ██╔══██╗
-██████╔╝╚██████╔╝   ██║   ███████║██║     ██║  ██║██║ ╚═╝ ██║██║ ╚═╝ ██║███████╗██║  ██║
-╚═════╝  ╚═════╝    ╚═╝   ╚══════╝╚═╝     ╚═╝  ╚═╝╚═╝     ╚═╝╚═╝     ╚═╝╚══════╝╚═╝  ╚═╝
-
-${RESET}${BRANCO_B}[ + ] CRIADO POR ARTHUR [ + ]
-${RESET}
-`);
 
 r1.question("PIN => ", (pin) => {
     const pin_partida = Number(pin);
@@ -55,12 +47,31 @@ r1.question("PIN => ", (pin) => {
                     const Bot = new Kahoot(); 
                     const BotName = faker.internet.username() + i;
                     
+
+          const numero = Math.floor(Math.random() * 100) + 1;
+					const bytes = new Uint8Array(numero);
+
+					crypto.getRandomValues(bytes);
+
+          const texto = new TextDecoder().decode(bytes);
+
+
+
+//					const hex = Array.from(bytes)
+//					    .map(byte => byte.toString(16).padStart(2, "0"))
+	//				    .join("");
+
+
+//  console.log(texto);
+
+
+
                     Bot.on("Joined", () => {
-                        console.log(`${VERDE}[ + ] ${BotName} entrou na partida${RESET}`);
+                        console.log(`${VERDE}[ + ] ${texto} entrou na partida${RESET}`);
                     });
 
                     setTimeout(() => {
-                        Bot.join(pin_partida, BotName).catch(() => {});
+                        Bot.join(pin_partida, texto).catch(() => {});
                     }, i * 300);
                 }
             });
