@@ -4,6 +4,8 @@ import subprocess
 import json
 import os
 import argparse
+import shutil
+import textwrap
 import readchar
 import banner
 
@@ -27,6 +29,15 @@ ciano_forte = "\033[96m"
 branco_forte = "\033[97m"
 
 reset = "\033[0m"
+negrito_on = "\033[1m"
+
+VERMELHO = (160, 231, "▲")
+AZUL = (26, 231, "◆")
+AMARELO = (178, 16, "●")
+VERDE = (28, 231, "■")
+ROXO = (91, 231, "★")
+CIANO = (30, 231, "✚")
+ESTILOS = [VERMELHO, AZUL, AMARELO, VERDE, ROXO, CIANO]
 
 URL = "https://create.kahoot.it/rest/kahoots/"
 
@@ -34,6 +45,40 @@ parser = argparse.ArgumentParser()
 parser.add_argument("-u", "--uuid")
 parser.add_argument("-n", action="store_true")
 args = parser.parse_args()
+
+
+def mostrar_alternativas(escolhas):
+    colunas = shutil.get_terminal_size().columns
+    largura = max(30, min(colunas - 2, 70))
+
+    for indice, alternativa in enumerate(escolhas):
+        resposta = re.sub(r"<[^>]*>", "", alternativa.get("answer", ""))
+        correta = alternativa.get("correct", False)
+        fundo, cor_texto, simbolo = ESTILOS[indice % len(ESTILOS)]
+
+        chave = resposta.strip().lower()
+        if len(escolhas) == 2 and chave in ("falso", "false"):
+            fundo, cor_texto, simbolo = VERMELHO
+        elif len(escolhas) == 2 and chave in ("verdadeiro", "true"):
+            fundo, cor_texto, simbolo = AZUL
+
+        estilo = f"\033[48;5;{fundo}m\033[38;5;{cor_texto}m"
+        if correta:
+            estilo += negrito_on
+
+        linhas = textwrap.wrap(resposta, largura - 8) or [""]
+
+        for i, linha in enumerate(linhas):
+            icone = simbolo if i == 0 else " "
+            marca = "✓" if correta and i == 0 else " "
+            seta = ""
+
+            if correta and i == 0 and largura + 12 <= colunas:
+                seta = f" {verde_forte}{negrito_on}◀ CORRETA{reset}"
+
+            print(f"{estilo}  {icone}  {linha:<{largura - 8}} {marca} {reset}{seta}")
+
+        print()
 
 
 def esperar_tecla():
@@ -125,7 +170,7 @@ def buscar_por_uuid(quizzes, prefixo):
     for quiz in quizzes:
         card = quiz.get("card", quiz)
         uuid = str(card.get("uuid") or "")
-    
+
         if uuid.lower().startswith(prefixo.lower()):
             encontrados.append(card)
 
@@ -159,7 +204,7 @@ def PegarRespostas(quizid):
         response.raise_for_status()
 
         dados = response.json()
-        
+
         os.system("clear")
         banner.banner()
         print()
@@ -172,41 +217,12 @@ def PegarRespostas(quizid):
             texto = re.sub(
                 r"<[^>]*>", "", pergunta.get("question", "Sem pergunta"))
 
-
             print(f"\n{ciano_forte}[{numero}] {texto}{reset}")
             print(f"\n{amarelo_forte}Tipo: {tipo}{reset}\n")
             escolhas = pergunta.get("choices", [])
 
             if escolhas:
-                # cores na mesma ordem das alternativas do Kahoot:
-                # 1ª vermelho, 2ª azul, 3ª amarelo, 4ª verde
-                cores = [vermelho_forte, azul_forte, amarelo_forte, verde_forte]
-
-                for indice, alternativa in enumerate(escolhas):
-                    resposta = re.sub(
-                        r"<[^>]*>", "", alternativa.get("answer", "")
-                    )
-
-                    correta = alternativa.get("correct", False)
-
-                    # verdadeiro/falso: o Kahoot embaralha a ordem dessas duas
-                    # alternativas, então a cor é definida pelo texto, não pela
-                    # posição ("Falso" é sempre vermelho, "Verdadeiro" sempre azul)
-                    texto_resposta = resposta.strip().lower()
-
-                    if len(escolhas) == 2 and texto_resposta in ("falso", "false"):
-                        cor = cores[0]
-                    elif len(escolhas) == 2 and texto_resposta in ("verdadeiro", "true"):
-                        cor = cores[1]
-                    elif indice < len(cores):
-                        cor = cores[indice]
-                    else:
-                        cor = branco_forte
-
-                    marca = "+" if correta else "-"
-                    rotulo = f"  {verde_forte}✓ Correta{reset}" if correta else ""
-                    print(f"{cor}[ {marca} ] {resposta}{reset}{rotulo}")
-
+                mostrar_alternativas(escolhas)
             else:
                 print(f"{branco_forte}Dados disponíveis: {reset}")
 
