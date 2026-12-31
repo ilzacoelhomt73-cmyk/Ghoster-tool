@@ -8,6 +8,7 @@ import shutil
 import textwrap
 import readchar
 import banner
+import threading
 
 
 preto = "\033[30m"
@@ -308,60 +309,78 @@ def PegarRespostas(quizid):
         print("A resposta recebida não é um JSON válido.")
 
 
-def carregar_quizzes(termo):
-    quizzes = []
-    vistos = set()
-    cursor = 0
+def baixar_pagina(termo, cursor):
+    params = {
+        "query": termo,
+        "cursor": cursor,
+        "limit": 100,
+        "topics": "",
+        "grades": "",
+        "orderBy": "relevance",
+        "searchCluster": 1,
+        "includeExtendedCounters": False
+    }
 
+    resposta = requests.get(URL, params=params, timeout=15)
+    resposta.raise_for_status()
+    return resposta.json().get("entities", [])
+
+
+def adicionar(quizzes, vistos, lote):
+    novos = 0
+
+    for quiz in lote:
+        uuid = quiz.get("card", quiz).get("uuid")
+
+        if uuid not in vistos:
+            vistos.add(uuid)
+            quizzes.append(quiz)
+            novos += 1
+
+    return novos
+
+
+def carregar_resto(termo, quizzes, vistos, cursor, parar):
     try:
-        while True:
-            params = {
-                "query": termo,
-                "cursor": cursor,
-                "limit": 100,
-                "topics": "",
-                "grades": "",
-                "orderBy": "relevance",
-                "searchCluster": 1,
-                "includeExtendedCounters": False
-            }
+        while cursor and not parar.is_set():
+            lote = baixar_pagina(termo, cursor)
 
-            resposta = requests.get(URL, params=params, timeout=15)
-            resposta.raise_for_status()
-            lote = resposta.json().get("entities", [])
-            novos = 0
-
-            for quiz in lote:
-                uuid = quiz.get("card", quiz).get("uuid")
-
-                if uuid not in vistos:
-                    vistos.add(uuid)
-                    quizzes.append(quiz)
-                    novos += 1
-
-            if not novos:
+            if not adicionar(quizzes, vistos, lote):
                 break
 
             cursor += len(lote)
-            print(f"\r{laranja}●{reset} {len(quizzes)} quizzes carregados {CINZA}(Ctrl+C para parar){reset}", end="", flush=True)
-
-    except KeyboardInterrupt:
+    except (requests.RequestException, ValueError):
         pass
-    except (requests.RequestException, ValueError) as erro:
-        if not quizzes:
-            raise
 
-        print(f"\n{CINZA}A busca parou antes do fim: {erro}{reset}")
+
+def esperar(tarefa, parar, quizzes, quantidade):
+    try:
+        while tarefa.is_alive() and len(quizzes) < quantidade:
+            print(f"\r{laranja}●{reset} {len(quizzes)} quizzes carregados {CINZA}(Ctrl+C para parar){reset}", end="", flush=True)
+            tarefa.join(0.2)
+    except KeyboardInterrupt:
+        parar.set()
 
     print()
-    return quizzes
 
 
 def buscar_quizzes(termo):
     quizzes = []
+    parar = threading.Event()
 
     try:
-        quizzes = carregar_quizzes(termo)
+        vistos = set()
+        lote = baixar_pagina(termo, 0)
+        adicionar(quizzes, vistos, lote)
+        tarefa = threading.Thread(
+            target=carregar_resto,
+            args=(termo, quizzes, vistos, len(lote), parar),
+            daemon=True
+        )
+        tarefa.start()
+
+        if args.n or args.uuid:
+            esperar(tarefa, parar, quizzes, float("inf"))
 
         if not quizzes:
             print("Nenhum quiz encontrado")
@@ -396,7 +415,8 @@ def buscar_quizzes(termo):
             card = quiz.get("card", quiz)
 
             quizid = card.get("uuid", "sem uuid")
-            mostrar_cartao(indice + 1, len(quizzes), card)
+            total = f"{len(quizzes)}+" if tarefa.is_alive() else len(quizzes)
+            mostrar_cartao(indice + 1, total, card)
 
             escolha = esperar_tecla()
 
@@ -411,10 +431,16 @@ def buscar_quizzes(termo):
 
             indice += 1
 
+            if indice >= len(quizzes):
+                esperar(tarefa, parar, quizzes, indice + 1)
+
     except requests.exceptions.RequestException as erro:
         print(f"{vermelho_forte}ERRO NA REQUISIÇÃO: {erro}{reset}")
     except ValueError:
         print(f"{vermelho_forte}RESPOSTA JSON INVÁLIDA{reset}")
+
+    finally:
+        parar.set()
 
     return quizzes
 
