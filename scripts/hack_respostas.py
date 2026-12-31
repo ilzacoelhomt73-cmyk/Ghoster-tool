@@ -28,6 +28,8 @@ magenta_forte = "\033[95m"
 ciano_forte = "\033[96m"
 branco_forte = "\033[97m"
 
+laranja = "\033[38;2;255;170;0m"
+
 reset = "\033[0m"
 negrito_on = "\033[1m"
 
@@ -45,6 +47,62 @@ parser = argparse.ArgumentParser()
 parser.add_argument("-u", "--uuid")
 parser.add_argument("-n", action="store_true")
 args = parser.parse_args()
+
+
+CINZA = "\033[38;5;245m"
+
+TIPOS = {
+    "quiz": "múltipla escolha",
+    "multiple_select_quiz": "várias corretas",
+    "open_ended": "resposta digitada",
+    "jumble": "coloque em ordem",
+    "survey": "enquete",
+    "content": "slide",
+}
+
+
+def mostrar_pergunta(numero, texto, total, tipo):
+    colunas = shutil.get_terminal_size().columns
+    largura = max(30, min(colunas - 2, 70))
+    selo = f" {numero:02} / {total:02} "
+    nome = TIPOS.get(tipo, tipo)
+    espaco = " " * max(1, largura - len(selo) - len(nome))
+    cheio = round(largura * numero / total)
+
+    print(f"\n\033[48;2;255;170;0m\033[38;5;16m{negrito_on}{selo}{reset}{espaco}{CINZA}{nome}{reset}")
+    print(f"{laranja}{'━' * cheio}{CINZA}{'─' * (largura - cheio)}{reset}\n")
+
+    for linha in textwrap.wrap(texto, largura - 4) or [""]:
+        print(f"  {negrito_on}{linha}{reset}")
+
+    print()
+
+
+def mostrar_cartao(posicao, total, card):
+    colunas = shutil.get_terminal_size().columns
+    largura = max(20, min(colunas - 6, 60))
+    barra = f"{laranja}┃{reset}"
+    titulo = card.get("title", "sem título")
+
+    print(f"\n{laranja}●{reset} {negrito_on}{posicao}{reset}{CINZA} / {total}{reset}")
+    print(barra)
+
+    for linha in textwrap.wrap(titulo, largura) or [""]:
+        print(f"{barra}  {negrito_on}{linha}{reset}")
+
+    print(f"{barra}  {CINZA}por {card.get('creator_username', 'desconhecido')}{reset}")
+    print(f"{barra}  {CINZA}{card.get('uuid', 'sem uuid')}{reset}")
+
+    for pergunta in card.get("sample_questions", [])[:3]:
+        texto = pergunta.get("title") or pergunta.get("question") or "Sem enunciado"
+        texto = re.sub(r"<[^>]+>", "", texto)
+        print(barra)
+
+        for i, linha in enumerate(textwrap.wrap(texto, largura - 3)):
+            marca = f"{laranja}◦{reset}" if i == 0 else " "
+            print(f"{barra}  {marca} {linha}")
+
+    print(f"{laranja}┗{'━' * min(largura, colunas - 2)}╸{reset}")
 
 
 def mostrar_alternativas(escolhas):
@@ -83,7 +141,7 @@ def mostrar_alternativas(escolhas):
 
 def esperar_tecla():
     print(
-        f"\n{amarelo_forte}[ENTER] Próximo quiz | [S] Selecionar | [⌫] Anterior{reset}",
+        f"\n{laranja}↵{reset} próximo   {laranja}s{reset} selecionar   {laranja}⌫{reset} anterior ",
         end="",
         flush=True
     )
@@ -208,7 +266,7 @@ def PegarRespostas(quizid):
         os.system("clear")
         banner.banner()
         print()
-        print(f"\nQuiz: {magenta_forte}{dados.get('title', 'Sem título')}{reset}")
+        print(f"\n{laranja}●{reset} {negrito_on}{dados.get('title', 'Sem título')}{reset}")
 
         print()
 
@@ -217,8 +275,7 @@ def PegarRespostas(quizid):
             texto = re.sub(
                 r"<[^>]*>", "", pergunta.get("question", "Sem pergunta"))
 
-            print(f"\n{ciano_forte}[{numero}] {texto}{reset}")
-            print(f"\n{amarelo_forte}Tipo: {tipo}{reset}\n")
+            mostrar_pergunta(numero, texto, len(dados.get("questions", [])), tipo)
             escolhas = pergunta.get("choices", [])
 
             if escolhas:
@@ -232,7 +289,7 @@ def PegarRespostas(quizid):
 
             if not args.n:
                 input(
-                    f"\n{amarelo_forte}Pressione ENTER para próxima questão...{reset}"
+                    f"\n{laranja}↵{reset} {CINZA}próxima pergunta{reset} "
                 )
 
             print()
@@ -251,26 +308,60 @@ def PegarRespostas(quizid):
         print("A resposta recebida não é um JSON válido.")
 
 
-def buscar_quizzes(termo, limite=30):
-    params = {
-        "query": termo,
-        "cursor": 0,
-        "limit": limite,
-        "topics": "",
-        "grades": "",
-        "orderBy": "relevance",
-        "searchCluster": 1,
-        "includeExtendedCounters": False
-    }
+def carregar_quizzes(termo):
+    quizzes = []
+    vistos = set()
+    cursor = 0
 
+    try:
+        while True:
+            params = {
+                "query": termo,
+                "cursor": cursor,
+                "limit": 100,
+                "topics": "",
+                "grades": "",
+                "orderBy": "relevance",
+                "searchCluster": 1,
+                "includeExtendedCounters": False
+            }
+
+            resposta = requests.get(URL, params=params, timeout=15)
+            resposta.raise_for_status()
+            lote = resposta.json().get("entities", [])
+            novos = 0
+
+            for quiz in lote:
+                uuid = quiz.get("card", quiz).get("uuid")
+
+                if uuid not in vistos:
+                    vistos.add(uuid)
+                    quizzes.append(quiz)
+                    novos += 1
+
+            if not novos:
+                break
+
+            cursor += len(lote)
+            print(f"\r{laranja}●{reset} {len(quizzes)} quizzes carregados {CINZA}(Ctrl+C para parar){reset}", end="", flush=True)
+
+    except KeyboardInterrupt:
+        pass
+    except (requests.RequestException, ValueError) as erro:
+        if not quizzes:
+            raise
+
+        print(f"\n{CINZA}A busca parou antes do fim: {erro}{reset}")
+
+    print()
+    return quizzes
+
+
+def buscar_quizzes(termo):
     quizzes = []
 
     try:
-        resposta = requests.get(URL, params=params, timeout=15)
-        resposta.raise_for_status()
-        dados = resposta.json()
-
-        quizzes = dados.get("entities", [])
+        quizzes = carregar_quizzes(termo)
 
         if not quizzes:
             print("Nenhum quiz encontrado")
@@ -304,22 +395,8 @@ def buscar_quizzes(termo, limite=30):
             quiz = quizzes[indice]
             card = quiz.get("card", quiz)
 
-            titulo = card.get("title", "sem titulo")
             quizid = card.get("uuid", "sem uuid")
-            criador = card.get("creator_username", "desconhecido")
-
-            print(f"\n{indice + 1}. {titulo}")
-            print(f"quizId: {verde_forte}{quizid}{reset}")
-            print(f"criador: {amarelo_forte}{criador}{reset}")
-
-            amostras = card.get("sample_questions", [])
-
-            for i, pergunta in enumerate(amostras[:3], 1):
-                texto = pergunta.get("title") or pergunta.get("question") or "Sem enunciado"
-                texto = re.sub(r"<[^>]+>", "", texto)
-                print(f"{magenta_forte}    {i}. {texto}{reset}")
-
-            print("-" * 40)
+            mostrar_cartao(indice + 1, len(quizzes), card)
 
             escolha = esperar_tecla()
 
@@ -361,7 +438,7 @@ def main():
         return
 
     while True:
-        termo = input("Pesquise no Kahoot: ")
+        termo = input(f"\n{laranja}❯{reset} {negrito_on}Pesquise no Kahoot:{reset} ")
 
         if not termo.strip():
             continue
