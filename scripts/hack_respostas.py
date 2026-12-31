@@ -1,56 +1,44 @@
-import requests
-import re
-import subprocess
-import json
-import os
 import argparse
+import os
+import re
 import shutil
 import textwrap
-import readchar
-import banner
 import threading
+import unicodedata
+
+import readchar
+import requests
+
+import banner
 
 
-preto = "\033[30m"
-vermelho = "\033[31m"
-verde = "\033[32m"
-amarelo = "\033[33m"
-azul = "\033[34m"
-magenta = "\033[35m"
-ciano = "\033[36m"
-branco = "\033[37m"
+def rgb(r, g, b):
+    return f"\033[38;2;{r};{g};{b}m"
 
-preto_forte = "\033[90m"
-vermelho_forte = "\033[91m"
-verde_forte = "\033[92m"
-amarelo_forte = "\033[93m"
-azul_forte = "\033[94m"
-magenta_forte = "\033[95m"
-ciano_forte = "\033[96m"
-branco_forte = "\033[97m"
 
-laranja = "\033[38;2;255;170;0m"
+def fundo_rgb(r, g, b):
+    return f"\033[48;2;{r};{g};{b}m"
 
-reset = "\033[0m"
-negrito_on = "\033[1m"
 
-VERMELHO = (160, 231, "▲")
-AZUL = (26, 231, "◆")
-AMARELO = (178, 16, "●")
-VERDE = (28, 231, "■")
-ROXO = (91, 231, "★")
-CIANO = (30, 231, "✚")
+LARANJA = rgb(178, 132, 255)
+VERDE_CLARO = rgb(80, 220, 130)
+VERMELHO_CLARO = rgb(255, 95, 105)
+AMARELO_CLARO = rgb(255, 210, 90)
+CINZA = rgb(135, 135, 145)
+BRANCO = rgb(255, 255, 255)
+PRETO = rgb(20, 20, 25)
+RESET = "\033[0m"
+NEGRITO = "\033[1m"
+
+VERMELHO = ((226, 27, 60), "▲")
+AZUL = ((19, 104, 206), "◆")
+AMARELO = ((216, 158, 0), "●")
+VERDE = ((38, 137, 12), "■")
+ROXO = ((134, 76, 191), "★")
+CIANO = ((11, 142, 160), "✚")
 ESTILOS = [VERMELHO, AZUL, AMARELO, VERDE, ROXO, CIANO]
 
 URL = "https://create.kahoot.it/rest/kahoots/"
-
-parser = argparse.ArgumentParser()
-parser.add_argument("-u", "--uuid")
-parser.add_argument("-n", action="store_true")
-args = parser.parse_args()
-
-
-CINZA = "\033[38;5;245m"
 
 TIPOS = {
     "quiz": "múltipla escolha",
@@ -61,88 +49,173 @@ TIPOS = {
     "content": "slide",
 }
 
+parser = argparse.ArgumentParser()
+parser.add_argument("-u", "--uuid")
+parser.add_argument("-n", action="store_true")
+args = parser.parse_args()
+
+
+def largura_tela(maximo=72):
+    colunas = shutil.get_terminal_size().columns
+    return max(30, min(colunas - 4, maximo))
+
+
+def limpar_html(texto):
+    return re.sub(r"<[^>]*>", "", str(texto))
+
+
+def limpar_tela():
+    os.system("cls" if os.name == "nt" else "clear")
+
+
+def cabecalho():
+    limpar_tela()
+    banner.banner()
+
+
+def sucesso(texto):
+    print(f"\n  {VERDE_CLARO}✔{RESET} {texto}")
+
+
+def falha(texto):
+    print(f"\n  {VERMELHO_CLARO}✖{RESET} {texto}")
+
+
+def perguntar(texto):
+    return input(f"\n  {LARANJA}❯{RESET} {NEGRITO}{texto}{RESET} ")
+
+
+def selo(texto):
+    return f"{fundo_rgb(134, 76, 191)}{BRANCO}{NEGRITO} {texto} {RESET}"
+
+
+def tecla_visual(tecla, acao):
+    return f"{LARANJA}{NEGRITO}[{tecla}]{RESET} {CINZA}{acao}{RESET}"
+
+
+def largura_texto(texto):
+    return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in texto)
+
+
+def centralizar(texto, largura):
+    sobra = max(0, largura - largura_texto(texto))
+    return " " * (sobra // 2) + texto + " " * (sobra - sobra // 2)
+
+
+def painel(linhas, rodape=""):
+    largura = largura_tela()
+    print(f"  {LARANJA}╔{'═' * largura}╗{RESET}")
+
+    for texto, estilo in linhas:
+        print(f"  {LARANJA}║{RESET}{estilo}{centralizar(texto, largura)}{RESET}{LARANJA}║{RESET}")
+
+    if rodape:
+        rodape = f" {rodape} "
+        resto = largura - len(rodape) - 2
+        print(f"  {LARANJA}╚{'═' * resto}{rodape}══╝{RESET}")
+    else:
+        print(f"  {LARANJA}╚{'═' * largura}╝{RESET}")
+
+
+def quebrar(texto, estilo, largura):
+    return [(linha, estilo) for linha in textwrap.wrap(texto, largura - 4) or [""]]
+
+
+def titulo_secao(texto):
+    print()
+    painel([(texto.upper(), NEGRITO + BRANCO)])
+
+
+def item_lista(numero, card):
+    largura = largura_tela()
+    titulo = card.get("title", "sem título")
+    linhas = textwrap.wrap(titulo, largura - 6) or [""]
+
+    print(f"\n  {selo(f'{numero:>2}')} {NEGRITO}{linhas[0]}{RESET}")
+
+    for linha in linhas[1:]:
+        print(f"       {NEGRITO}{linha}{RESET}")
+
+    print(f"       {CINZA}por {card.get('creator_username', 'desconhecido')}{RESET}")
+    print(f"       {VERDE_CLARO}{card.get('uuid', 'sem uuid')}{RESET}")
+
 
 def mostrar_pergunta(numero, texto, total, tipo):
-    colunas = shutil.get_terminal_size().columns
-    largura = max(30, min(colunas - 2, 70))
-    selo = f" {numero:02} / {total:02} "
-    nome = TIPOS.get(tipo, tipo)
-    espaco = " " * max(1, largura - len(selo) - len(nome))
-    cheio = round(largura * numero / total)
+    largura = largura_tela()
+    linhas = [("", "")] + quebrar(texto, NEGRITO + BRANCO, largura) + [("", "")]
 
-    print(f"\n\033[48;2;255;170;0m\033[38;5;16m{negrito_on}{selo}{reset}{espaco}{CINZA}{nome}{reset}")
-    print(f"{laranja}{'━' * cheio}{CINZA}{'─' * (largura - cheio)}{reset}\n")
-
-    for linha in textwrap.wrap(texto, largura - 4) or [""]:
-        print(f"  {negrito_on}{linha}{reset}")
-
-    print()
+    print(f"\n  {selo(f'PERGUNTA {numero} DE {total}')} {CINZA}{TIPOS.get(tipo, tipo)}{RESET}")
+    painel(linhas)
 
 
 def mostrar_cartao(posicao, total, card):
-    colunas = shutil.get_terminal_size().columns
-    largura = max(20, min(colunas - 6, 60))
-    barra = f"{laranja}┃{reset}"
-    titulo = card.get("title", "sem título")
+    largura = largura_tela()
+    linhas = [("", "")]
+    linhas += quebrar(card.get("title", "sem título"), NEGRITO + BRANCO, largura)
+    linhas += quebrar(f"por {card.get('creator_username', 'desconhecido')}", LARANJA, largura)
+    linhas += [(card.get("uuid", "sem uuid"), CINZA), ("", "")]
 
-    print(f"\n{laranja}●{reset} {negrito_on}{posicao}{reset}{CINZA} / {total}{reset}")
-    print(barra)
-
-    for linha in textwrap.wrap(titulo, largura) or [""]:
-        print(f"{barra}  {negrito_on}{linha}{reset}")
-
-    print(f"{barra}  {CINZA}por {card.get('creator_username', 'desconhecido')}{reset}")
-    print(f"{barra}  {CINZA}{card.get('uuid', 'sem uuid')}{reset}")
+    print()
+    painel(linhas, f"{posicao} de {total}")
 
     for pergunta in card.get("sample_questions", [])[:3]:
         texto = pergunta.get("title") or pergunta.get("question") or "Sem enunciado"
-        texto = re.sub(r"<[^>]+>", "", texto)
-        print(barra)
 
-        for i, linha in enumerate(textwrap.wrap(texto, largura - 3)):
-            marca = f"{laranja}◦{reset}" if i == 0 else " "
-            print(f"{barra}  {marca} {linha}")
-
-    print(f"{laranja}┗{'━' * min(largura, colunas - 2)}╸{reset}")
+        for i, linha in enumerate(textwrap.wrap(limpar_html(texto), largura - 4)):
+            marca = f"{LARANJA}?{RESET}" if i == 0 else " "
+            print(f"   {marca} {linha}")
 
 
 def mostrar_alternativas(escolhas):
-    colunas = shutil.get_terminal_size().columns
-    largura = max(30, min(colunas - 2, 70))
+    largura = largura_tela()
+    colunas = 2 if largura >= 56 else 1
+    celula = (largura + 2 - 2 * (colunas - 1)) // colunas
+    blocos = []
 
     for indice, alternativa in enumerate(escolhas):
-        resposta = re.sub(r"<[^>]*>", "", alternativa.get("answer", ""))
-        correta = alternativa.get("correct", False)
-        fundo, cor_texto, simbolo = ESTILOS[indice % len(ESTILOS)]
-
+        resposta = limpar_html(alternativa.get("answer", ""))
+        cor, simbolo = ESTILOS[indice % len(ESTILOS)]
         chave = resposta.strip().lower()
+
         if len(escolhas) == 2 and chave in ("falso", "false"):
-            fundo, cor_texto, simbolo = VERMELHO
+            cor, simbolo = VERMELHO
         elif len(escolhas) == 2 and chave in ("verdadeiro", "true"):
-            fundo, cor_texto, simbolo = AZUL
+            cor, simbolo = AZUL
 
-        estilo = f"\033[48;5;{fundo}m\033[38;5;{cor_texto}m"
-        if correta:
-            estilo += negrito_on
+        correta = alternativa.get("correct", False)
+        linhas = textwrap.wrap(resposta, celula - 4) or [""]
+        blocos.append((cor, simbolo, correta, linhas))
 
-        linhas = textwrap.wrap(resposta, largura - 8) or [""]
+    for inicio in range(0, len(blocos), colunas):
+        fileira = blocos[inicio:inicio + colunas]
+        altura = max(len(bloco[3]) for bloco in fileira)
+        saida = [""] * (altura + 2)
 
-        for i, linha in enumerate(linhas):
-            icone = simbolo if i == 0 else " "
-            marca = "✓" if correta and i == 0 else " "
-            seta = ""
+        for cor, simbolo, correta, linhas in fileira:
+            if correta:
+                estilo = f"{fundo_rgb(*cor)}{BRANCO}{NEGRITO}"
+            else:
+                escura = [valor * 3 // 10 for valor in cor]
+                estilo = f"{fundo_rgb(*escura)}{rgb(140, 140, 148)}"
 
-            if correta and i == 0 and largura + 12 <= colunas:
-                seta = f" {verde_forte}{negrito_on}◀ CORRETA{reset}"
+            corpo = [f" {simbolo}" + " " * (celula - 2)]
+            corpo += [centralizar(linha, celula) for linha in linhas]
+            corpo += [" " * celula] * (altura + 2 - len(corpo))
 
-            print(f"{estilo}  {icone}  {linha:<{largura - 8}} {marca} {reset}{seta}")
+            for i, linha in enumerate(corpo):
+                saida[i] += f"{estilo}{linha}{RESET}  "
+
+        for linha in saida:
+            print(f"  {linha}")
 
         print()
 
 
 def esperar_tecla():
     print(
-        f"\n{laranja}↵{reset} próximo   {laranja}s{reset} selecionar   {laranja}⌫{reset} anterior ",
+        f"\n  {tecla_visual('↵', 'próximo')}   "
+        f"{tecla_visual('s', 'selecionar')}   "
+        f"{tecla_visual('⌫', 'anterior')} ",
         end="",
         flush=True
     )
@@ -169,29 +242,17 @@ def buscar_uuid(prefixo, limite=100):
         resposta = requests.get(URL, params=params, timeout=15)
         resposta.raise_for_status()
 
-        dados = resposta.json()
-        quizzes = dados.get("entities", [])
-
-        encontrados = []
-
-        for quiz in quizzes:
-            card = quiz.get("card", quiz)
-            uuid = str(card.get("uuid") or "")
-
-            if uuid.lower().startswith(prefixo.lower()):
-                encontrados.append(card)
+        encontrados = filtrar_por_uuid(resposta.json().get("entities", []), prefixo)
 
         if not encontrados:
-            print("Nenhum quiz encontrado com esse prefixo.")
+            falha("Nenhum quiz encontrado com esse prefixo.")
             return
 
-        for i, quiz in enumerate(encontrados, 1):
-            print(f"\n{i}. {quiz.get('title', 'Sem título')}")
-            print(f"UUID: {quiz.get('uuid')}")
-            print("-" * 40)
+        for i, card in enumerate(encontrados, 1):
+            item_lista(i, card)
 
     except requests.RequestException as erro:
-        print(f"Erro na busca por UUID: {erro}")
+        falha(f"Erro na busca por UUID: {erro}")
 
 
 def ExportarRespostas(titulo, perguntas):
@@ -202,57 +263,51 @@ def ExportarRespostas(titulo, perguntas):
 
         for numero, pergunta in enumerate(perguntas, 1):
             tipo = pergunta.get("type", "desconhecido")
-            texto = re.sub(
-                r"<[^>]*>", "", pergunta.get("question", "Sem pergunta"))
+            texto = limpar_html(pergunta.get("question", "Sem pergunta"))
 
             arquivo.write(f"[{numero}] {texto}\n")
             arquivo.write(f"Tipo: {tipo}\n")
 
             for alternativa in pergunta.get("choices", []):
-                resposta = re.sub(
-                    r"<[^>]*>", "", alternativa.get("answer", ""))
-                correta = alternativa.get("correct", False)
-
-                if correta:
-                    arquivo.write(f"[CORRETA] {resposta}\n")
-                else:
-                    arquivo.write(f"[ERRADA] {resposta}\n")
+                resposta = limpar_html(alternativa.get("answer", ""))
+                marca = "CORRETA" if alternativa.get("correct", False) else "ERRADA"
+                arquivo.write(f"[{marca}] {resposta}\n")
 
             arquivo.write("\n")
 
-    print(f"{verde_forte}Arquivo exportado: {nome_arquivo}{reset}")
+    sucesso(f"Arquivo exportado: {NEGRITO}{nome_arquivo}{RESET}")
+
+
+def filtrar_por_uuid(quizzes, prefixo):
+    cards = [quiz.get("card", quiz) for quiz in quizzes]
+    return [
+        card for card in cards
+        if str(card.get("uuid") or "").lower().startswith(prefixo.lower())
+    ]
 
 
 def buscar_por_uuid(quizzes, prefixo):
-    encontrados = []
-
-    for quiz in quizzes:
-        card = quiz.get("card", quiz)
-        uuid = str(card.get("uuid") or "")
-
-        if uuid.lower().startswith(prefixo.lower()):
-            encontrados.append(card)
+    encontrados = filtrar_por_uuid(quizzes, prefixo)
 
     if not encontrados:
-        print("Nenhum quiz encontrado com esse prefixo.")
+        falha("Nenhum quiz encontrado com esse prefixo.")
         return
 
-    print("\nQuizzes encontrados:\n")
+    titulo_secao("Quizzes encontrados")
 
-    for i, quiz in enumerate(encontrados, 1):
-        print(f"{i}. {quiz.get('title', 'Sem título')}")
-        print(f"   UUID: {quiz.get('uuid')}")
+    for i, card in enumerate(encontrados, 1):
+        item_lista(i, card)
 
     try:
-        numero = int(input("\nQual o número do quiz: "))
+        numero = int(perguntar("Qual o número do quiz:"))
 
         if 1 <= numero <= len(encontrados):
             PegarRespostas(encontrados[numero - 1].get("uuid"))
         else:
-            print("Número inválido.")
+            falha("Número inválido.")
 
     except ValueError:
-        print("Digite um número válido.")
+        falha("Digite um número válido.")
 
 
 def PegarRespostas(quizid):
@@ -263,50 +318,40 @@ def PegarRespostas(quizid):
         response.raise_for_status()
 
         dados = response.json()
+        perguntas = dados.get("questions", [])
+        titulo = dados.get("title", "Sem título")
 
-        os.system("clear")
-        banner.banner()
-        print()
-        print(f"\n{laranja}●{reset} {negrito_on}{dados.get('title', 'Sem título')}{reset}")
+        cabecalho()
+        titulo_secao("Respostas")
+        print(f"\n  {NEGRITO}{BRANCO}{titulo}{RESET}")
+        print(f"  {CINZA}{len(perguntas)} perguntas{RESET}")
 
-        print()
-
-        for numero, pergunta in enumerate(dados.get("questions", []), 1):
+        for numero, pergunta in enumerate(perguntas, 1):
             tipo = pergunta.get("type", "desconhecido")
-            texto = re.sub(
-                r"<[^>]*>", "", pergunta.get("question", "Sem pergunta"))
+            texto = limpar_html(pergunta.get("question", "Sem pergunta"))
 
-            mostrar_pergunta(numero, texto, len(dados.get("questions", [])), tipo)
+            mostrar_pergunta(numero, texto, len(perguntas), tipo)
             escolhas = pergunta.get("choices", [])
 
             if escolhas:
                 mostrar_alternativas(escolhas)
             else:
-                print(f"{branco_forte}Dados disponíveis: {reset}")
+                print(f"   {CINZA}Dados disponíveis:{RESET}")
 
                 for chave, valor in pergunta.items():
                     if chave not in ("question", "type"):
-                        print(f"{chave}: {valor}")
+                        print(f"   {LARANJA}{chave}{RESET}: {valor}")
 
-            if not args.n:
-                input(
-                    f"\n{laranja}↵{reset} {CINZA}próxima pergunta{reset} "
-                )
+            if not args.n and numero < len(perguntas):
+                input(f"  {tecla_visual('↵', 'próxima pergunta')} ")
 
-            print()
-
-        exportar = input("Deseja exportar as respostas? (s/n): ").lower()
-
-        if exportar == "s":
-            ExportarRespostas(
-                dados.get("title", "Sem título"),
-                dados.get("questions", [])
-            )
+        if perguntar("Deseja exportar as respostas? (s/n):").lower() == "s":
+            ExportarRespostas(titulo, perguntas)
 
     except requests.RequestException as erro:
-        print(f"Erro na requisição: {erro}")
+        falha(f"Erro na requisição: {erro}")
     except ValueError:
-        print("A resposta recebida não é um JSON válido.")
+        falha("A resposta recebida não é um JSON válido.")
 
 
 def baixar_pagina(termo, cursor):
@@ -354,10 +399,15 @@ def carregar_resto(termo, quizzes, vistos, cursor, parar):
 
 
 def esperar(tarefa, parar, quizzes, quantidade):
+    quadros = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+    passo = 0
+
     try:
         while tarefa.is_alive() and len(quizzes) < quantidade:
-            print(f"\r{laranja}●{reset} {len(quizzes)} quizzes carregados {CINZA}(Ctrl+C para parar){reset}", end="", flush=True)
-            tarefa.join(0.2)
+            giro = quadros[passo % len(quadros)]
+            print(f"\r  {LARANJA}{giro}{RESET} {len(quizzes)} quizzes carregados {CINZA}(Ctrl+C para parar){RESET}", end="", flush=True)
+            tarefa.join(0.1)
+            passo += 1
     except KeyboardInterrupt:
         parar.set()
 
@@ -383,49 +433,37 @@ def buscar_quizzes(termo):
             esperar(tarefa, parar, quizzes, float("inf"))
 
         if not quizzes:
-            print("Nenhum quiz encontrado")
+            falha("Nenhum quiz encontrado.")
             return quizzes
 
-        print(f"{amarelo_forte}{len(quizzes)} resultados encontrados{reset}")
+        sucesso(f"{AMARELO_CLARO}{len(quizzes)}{RESET} resultados encontrados")
 
         if args.n:
-            os.system("clear")
-            banner.banner()
+            cabecalho()
+            titulo_secao("Resultados")
 
             for i, quiz in enumerate(quizzes, 1):
-                card = quiz.get("card", quiz)
-
-                titulo = card.get("title", "sem titulo")
-                quizid = card.get("uuid", "sem uuid")
-                criador = card.get("creator_username", "desconhecido")
-
-                print(f"\n{i}. {titulo}")
-                print(f"quizId: {verde_forte}{quizid}{reset}")
-                print(f"criador: {amarelo_forte}{criador}{reset}")
+                item_lista(i, quiz.get("card", quiz))
 
             return quizzes
 
         indice = 0
 
         while indice < len(quizzes):
-            os.system("clear")
-            banner.banner()
+            cabecalho()
 
             quiz = quizzes[indice]
             card = quiz.get("card", quiz)
-
-            quizid = card.get("uuid", "sem uuid")
             total = f"{len(quizzes)}+" if tarefa.is_alive() else len(quizzes)
             mostrar_cartao(indice + 1, total, card)
 
             escolha = esperar_tecla()
 
             if escolha == "selecionar":
-                PegarRespostas(quizid)
-                os.system("clear")
+                PegarRespostas(card.get("uuid", "sem uuid"))
                 return quizzes
 
-            elif escolha == "anterior":
+            if escolha == "anterior":
                 indice = max(0, indice - 1)
                 continue
 
@@ -435,9 +473,9 @@ def buscar_quizzes(termo):
                 esperar(tarefa, parar, quizzes, indice + 1)
 
     except requests.exceptions.RequestException as erro:
-        print(f"{vermelho_forte}ERRO NA REQUISIÇÃO: {erro}{reset}")
+        falha(f"Erro na requisição: {erro}")
     except ValueError:
-        print(f"{vermelho_forte}RESPOSTA JSON INVÁLIDA{reset}")
+        falha("Resposta JSON inválida.")
 
     finally:
         parar.set()
@@ -445,49 +483,48 @@ def buscar_quizzes(termo):
     return quizzes
 
 
-banner.banner()
-
-
 def main():
+    banner.banner()
+
     if args.uuid:
         if len(args.uuid) == 36:
             PegarRespostas(args.uuid)
             return
 
-        termo = input("Termo para pesquisar os quizzes: ")
+        termo = perguntar("Termo para pesquisar os quizzes:")
         quizzes = buscar_quizzes(termo)
 
-        if not quizzes:
-            return
+        if quizzes:
+            buscar_por_uuid(quizzes, args.uuid)
 
-        buscar_por_uuid(quizzes, args.uuid)
         return
 
     while True:
-        termo = input(f"\n{laranja}❯{reset} {negrito_on}Pesquise no Kahoot:{reset} ")
+        termo = perguntar("Pesquise no Kahoot:")
 
         if not termo.strip():
             continue
 
         quizzes = buscar_quizzes(termo)
 
-        if not quizzes:
+        if not quizzes or not args.n:
             continue
 
-        if args.n:
-            try:
-                numero = int(input("\nQual o número do seu quiz: "))
+        try:
+            numero = int(perguntar("Qual o número do seu quiz:"))
 
-                if 1 <= numero <= len(quizzes):
-                    card = quizzes[numero - 1].get(
-                        "card", quizzes[numero - 1])
-                    PegarRespostas(card.get("uuid"))
-                else:
-                    print("Número inválido")
+            if 1 <= numero <= len(quizzes):
+                quiz = quizzes[numero - 1]
+                PegarRespostas(quiz.get("card", quiz).get("uuid"))
+            else:
+                falha("Número inválido.")
 
-            except ValueError:
-                print("Digite um número válido")
+        except ValueError:
+            falha("Digite um número válido.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print(f"\n\n  {LARANJA}●{RESET} Até mais!\n")
